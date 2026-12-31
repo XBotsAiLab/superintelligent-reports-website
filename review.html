@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Review presentation | Superintelligent Reports</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#10233f;font:16px/1.5 Arial,sans-serif}.bar{background:#10233f;color:#fff;padding:22px max(20px,calc((100vw - 1180px)/2))}.bar h1{font-size:23px;margin:0}.wrap{max-width:1180px;margin:26px auto;padding:0 20px}.meta{color:#53677b}.notice{padding:14px 16px;background:#eaf1f5;border-left:4px solid #e07831;margin:16px 0}.frame{width:100%;height:min(75vh,820px);border:1px solid #b9c6d0;background:#fff}.row{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.btn{border:0;border-radius:4px;background:#e07831;color:white;font:600 16px Arial;padding:13px 20px;cursor:pointer}.btn.alt{background:#10233f}.btn:disabled{opacity:.55;cursor:wait}textarea,input{font:16px Arial;padding:12px;border:1px solid #98a7b3;border-radius:4px;width:100%}textarea{min-height:110px}.field{max-width:760px}.result{padding:18px;background:#fff;border:1px solid #b9c6d0;margin-top:18px;overflow-wrap:anywhere}a{color:#133c71}.hidden{display:none}.error{color:#8d1c12;font-weight:600}
+</style>
+</head>
+<body>
+<header class="bar"><h1>Presentation review</h1></header>
+<main class="wrap">
+<p id="status" role="status">Loading your review link…</p>
+<section id="review" class="hidden">
+  <h2 id="title"></h2><p class="meta" id="version"></p>
+  <p class="notice">Review the draft below. Approving reveals a private customer link. If you request changes, Claude will prepare another draft and email both reviewers.</p>
+  <p><a id="draftDownload" class="hidden" target="_blank" rel="noopener noreferrer">Download PowerPoint draft (.pptx)</a></p>
+  <iframe class="frame" id="deck" title="Presentation draft" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+  <div id="actions">
+    <div class="row"><button class="btn" id="approve">Approve and get customer link</button></div>
+    <div class="field"><label for="notes"><b>Request changes</b></label><textarea id="notes" maxlength="3000" placeholder="Tell Claude what to improve or correct"></textarea><div class="row"><button class="btn alt" id="revise">Send feedback and request a new draft</button></div></div>
+  </div>
+  <div id="result" class="result hidden"></div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script><script src="settings.js"></script><script src="review.js"></script>
+</main>
+</body></html>

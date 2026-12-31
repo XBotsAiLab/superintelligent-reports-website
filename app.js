@@ -46,11 +46,11 @@ function report(r){
  $('read').innerHTML=Array.from({length:free},(_,i)=>`<img src="img/${esc(r.id)}/${i+1}.webp" width="1280" height="720" ${i?'loading="lazy"':''} alt="Page ${i+1}">`).join('')+
  (mine?'<div class="lock"><h3>You own this report</h3><p>Download the PDF to read every page.</p><button class="btn act" style="margin-top:22px"></button></div>':
  `<div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="#e8640f"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.500"/></svg><h3>Pages ${free+1} to ${+r.pages} are locked</h3><p>Buy the report to download all ${+r.pages} pages as a PDF.</p><ul>${r.chapters.filter(c=>c[2]>free).map(c=>`<li>${esc(c[0])}<span>pages ${Math.max(c[1],free+1)} to ${+c[2]}</span></li>`).join('')}</ul><button class="btn act"></button></div>`);
- $('buybox').innerHTML=`<h3>${mine?'Your report':'Full report, PDF'}</h3>${mine?'':`<p class="price">${esc(r.price)}</p><p>One payment, for your own use or inside your company.</p>`}<button class="btn act"></button><p style="margin-top:12px">${mine?'You can come back and download it again at any time.':r.payLink?(live?'The PDF is emailed to you as soon as you have paid. Pay with the same email as your account, so that the report also unlocks here.':'Secure card payment, then the PDF arrives by email.'):'We email you a payment link, then the PDF as soon as you have paid.'}</p><p class="msg" role="status"></p><ul>${r.includes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
- document.querySelectorAll('.act').forEach(b=>{b.textContent=mine?'Download the PDF':r.payLink?'Buy and download':'Order the report';b.onclick=()=>mine?get(r):buy(r)})}
+ $('buybox').innerHTML=`<h3>${mine?'Your report':'PowerPoint presentation'}</h3>${mine?'':`<p class="price">${esc(r.price)}</p><p>For your own use or inside your company.</p>`}<button class="btn act"></button><p style="margin-top:12px">${mine?'You can come back and download it again at any time.':r.payLink?(live?'The PDF is emailed to you as soon as you have paid. Pay with the same email as your account, so that the report also unlocks here.':'Secure card payment, then the PDF arrives by email.'):'Send your request for an editable PowerPoint draft. We review it and email you about the next step. No payment is taken at this step.'}</p><p class="msg" role="status"></p><ul>${r.includes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ document.querySelectorAll('.act').forEach(b=>{b.textContent=mine?'Download the PDF':r.payLink?'Buy and download':'Request PowerPoint';b.onclick=()=>mine?get(r):buy(r)})}
 function buy(r){
  if(r.payLink){track('checkout',r.id);const u=new URL(r.payLink);if(user)u.searchParams.set('email',user.email);const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();return}
- $('dinfo').textContent=`${r.title}, PDF, ${r.price}`;$('dlg').dataset.id=r.id;$('dlg').showModal()}
+ $('dinfo').textContent=`${r.title} — editable PowerPoint presentation, listed price ${r.price}. No payment is taken at this step.`;$('dlg').dataset.id=r.id;$('dlg').showModal()}
 async function get(r){
  const m=$('buybox').querySelector('.msg');m.textContent='Preparing your download.';
  const{data,error}=await sb.storage.from('reports').createSignedUrl(r.id+'.pdf',60,{download:true});
@@ -139,11 +139,10 @@ document.querySelectorAll('.emalso').forEach(p=>{p.hidden=!S.emailAlso;const a=p
 $('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
-const KIND={fRequest:['request','Thank you, we have your request.','Our researchers are on it. We will email you with the next step soon.'],fOrder:['order','Thank you, we have your order.','We will email you a payment link. The report is then emailed to you as soon as you have paid.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
-let pendingOrder;
-let pendingPublicOrder;
+const KIND={fRequest:['request','Thank you, we have your request.','Our researchers will prepare a PowerPoint draft for review before we email you the next step.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare a PowerPoint draft for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
+let pendingOrder, pendingPublicOrder;
 const newOrderNumber=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
-const orderNumberFor=(key)=>{if(pendingPublicOrder?.key!==key)pendingPublicOrder={key,value:newOrderNumber()};return pendingPublicOrder.value};
+const orderNumberFor=key=>{if(pendingPublicOrder?.key!==key)pendingPublicOrder={key,value:newOrderNumber()};return pendingPublicOrder.value};
 document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  e.preventDefault();
  const[kind,thanks,next]=KIND[f.id],d=Object.fromEntries([...new FormData(f)].filter(x=>x[1].trim())),b=f.querySelector('.btn'),label=b.textContent;
@@ -156,20 +155,25 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  let state='preview',id;
  b.disabled=true;b.textContent='Sending';
  try{
-  if(kind==='order'){
+  if(kind==='order'||kind==='request'){
    state='failed';
-   const order={reportId:$('dlg').dataset.id,name:d.Name,email:d.Email,invoiceDetails:d['Company and country']};
-   const key=JSON.stringify(order);
-   if(pendingOrder?.key!==key)pendingOrder={key,id:crypto.randomUUID()};
-   const r=await fetch('/api/report-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...order,orderId:pendingOrder.id,reference:publicNumber})});
-   if(r.ok&&(await r.json()).accepted){state='sent';pendingOrder=undefined}
-   else if(r.status===503)state='unavailable';
+   if(live){
+    const order=kind==='request'
+     ?{kind:'request',name:d.Name,email:d.Email,invoiceDetails:d.Company||'',topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company||''}
+     :{reportId:$('dlg').dataset.id,name:d.Name,email:d.Email,invoiceDetails:d['Company and country'],prompt:d.Prompt||''};
+    const key=JSON.stringify(order);
+    if(pendingOrder?.key!==key)pendingOrder={key,id:crypto.randomUUID()};
+    const r=await sb.functions.invoke('report-orders',{body:{action:'submit',...order,orderId:pendingOrder.id,orderNumber:publicNumber}});
+    if(!r.error&&r.data?.accepted){state='sent';id=r.data.id;pendingOrder=undefined}
+    else if(r.error?.context?.status===429)state='limit';
+   }
+   else state='unavailable';
   }
-  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1;if(kind==='request'){try{const a=await fetch('/api/request-alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind,name:d.Name,email:d.Email,topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company,reference:publicNumber})});if(a.ok&&(await a.json()).accepted)o.dataset.mail=1;else o.dataset.alertFailed=1}catch{o.dataset.alertFailed=1}}}else if(r.error.context?.status===429)state='limit'}
+  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1}else if(r.error.context?.status===429)state='limit'}
   else if(S.formUrl){state='failed';const r=await fetch(S.formUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({subject:f.dataset.s,...d})});if(r.ok)state='sent'}
  }catch{}
  b.disabled=false;b.textContent=label;
- if(state==='sent'){sent();if(kind==='request'&&o.dataset.alertFailed){line('Your request is saved, but we could not alert the team. Please email us directly.',1);byMail('Email the founders')}else if(o.dataset.mail)line(kind==='request'?'Our researchers are on it. We will email you with the next step soon.':`We sent a confirmation to ${d.Email}.`)}
+ if(state==='sent'){const to=d.Email;sent();if(o.dataset.mail)line(kind==='request'?'Our researchers are on it. We will email you with the next step soon.':`We sent a confirmation to ${to}.`)}
  else if(state==='limit'){line('You have reached the limit for today.',1);byMail('Send this one by email')}
  else if(state==='unavailable'){line('Online ordering is temporarily unavailable.',1);byMail('Send the order by email')}
  else if(state==='failed'){line(kind==='order'?'We could not confirm your order. Please try again.':'This was not sent. Please try again.',1);if(kind!=='order')byMail('Or send it by email')}

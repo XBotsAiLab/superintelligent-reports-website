@@ -29,11 +29,10 @@ export async function POST(request) {
   const email = order?.email?.trim?.();
   const invoiceDetails = order?.invoiceDetails?.trim?.();
   const orderId = order?.orderId;
-  const reference = String(order?.reference ?? '');
   const report = settings.reports.find(item => item.id === order?.reportId);
   if (!name || name.length > 120 || !email || email.length > 254 ||
       !emailPattern.test(email) || !invoiceDetails || invoiceDetails.length > 500 ||
-      typeof orderId !== 'string' || !uuidPattern.test(orderId) || !/^[0-9]{6}$/.test(reference) || !report || report.payLink) {
+      typeof orderId !== 'string' || !uuidPattern.test(orderId) || !report || report.payLink) {
     return Response.json({ error: 'invalid_order' }, { status: 400 });
   }
 
@@ -56,8 +55,7 @@ export async function POST(request) {
         reply_to: email,
         subject: `New report order: ${report.title}`,
         text: [
-          `Order number: ${reference}`,
-          `Internal order ID: ${orderId}`,
+          `Order reference: ${orderId}`,
           `Report: ${report.title}`,
           `Price listed: ${report.price}`,
           `Customer: ${name}`,
