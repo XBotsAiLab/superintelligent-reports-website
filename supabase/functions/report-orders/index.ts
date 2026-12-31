@@ -80,7 +80,9 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'invalid_json' }, 400); }
 
-  if (body.action === 'submit') return json({ error: 'automation_paused' }, 503);
+  // Keep the manual custom-request intake available while Claude generation is paused.
+  // Catalog orders still require the automated workflow and remain paused.
+  if (body.action === 'submit' && body.kind !== 'request') return json({ error: 'automation_paused' }, 503);
   try {
     if (body.action === 'submit') {
       const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
@@ -112,6 +114,7 @@ Deno.serve(async (req) => {
       };
       const { data: created, error } = await admin.from('report_orders').insert(row).select('id,revision_count').single();
       if (error || !created) return json({ error: 'order_save_failed' }, 500);
+      if (kind === 'request') return json({ accepted: true, id: created.id, orderNumber, status: 'queued' });
       try {
         const run = await fire({ ...row, id: created.id, revision_count: 0 }, callbackToken);
         await admin.from('report_orders').update({ status: 'generating', claude_session_id: run.claude_code_session_id, claude_session_url: run.claude_code_session_url, updated_at: new Date().toISOString() }).eq('id', created.id);
