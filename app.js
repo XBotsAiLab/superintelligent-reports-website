@@ -152,8 +152,7 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  let state='preview',id;
  b.disabled=true;b.textContent='Sending';
  try{
-  if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d,...(kind==='order'?{report_id:$('dlg').dataset.id}:{})}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1}else if(r.error.context?.status===429)state='limit'}
-  else if(kind==='order'){
+  if(kind==='order'){
    state='failed';
    const order={reportId:$('dlg').dataset.id,name:d.Name,email:d.Email,invoiceDetails:d['Company and country']};
    const key=JSON.stringify(order);
@@ -162,6 +161,7 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
    if(r.ok&&(await r.json()).accepted){state='sent';pendingOrder=undefined}
    else if(r.status===503)state='unavailable';
   }
+  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1}else if(r.error.context?.status===429)state='limit'}
   else if(S.formUrl){state='failed';const r=await fetch(S.formUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({subject:f.dataset.s,...d})});if(r.ok)state='sent'}
  }catch{}
  b.disabled=false;b.textContent=label;

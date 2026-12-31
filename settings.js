@@ -8,8 +8,8 @@ const SETTINGS = {
   hotDays: 60,      // reports newer than this appear under Hot reports
   freePages: 4,     // pages everyone with an account can read
   gate: 'site',     // 'site' = an account is needed to enter. 'report' = the home page is open, an account is needed to open a report
-  supabaseUrl: '',  // accounts: project address, e.g. 'https://abcd.supabase.co'
-  supabaseKey: '',  // accounts: the PUBLISHABLE key only. Never paste a secret key here
+  supabaseUrl: 'https://ggqknxxelbalhhmwsibs.supabase.co', // SuperIntelligence Reports project
+  supabaseKey: 'sb_publishable_OSDK7Qumi61xuh4gA6DbIg_E2DTzofV', // public browser key only
   termsVersion: '2026-12-31', // change this date when the terms change: everyone then accepts them again. The text is in index.html
   themes: { innovation: 'Innovation', industrial: 'Industrial', medical: 'Medical', energy: 'Energy', patents: 'Patents', datacenter: 'Data center' },
   reports: [
