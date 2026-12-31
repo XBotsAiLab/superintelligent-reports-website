@@ -3,9 +3,18 @@ const $=id=>document.getElementById(id),S=SETTINGS;
 const say=(id,text)=>{$(id).textContent=text||''};
 const escapeName=x=>String(x??'').trim();
 let sb,user;
-function showFailure(id,error){
- const status=error?.context?.status,code=error?.code||'';
- say(id,status===409?'Your account has a custom report in progress. Email us to resolve it before deletion.':code==='invalid_credentials'?'The email or password did not match.':`We could not complete this request. Try again or email ${S.email}.`)
+async function showFailure(id,error){
+ const status=error?.context?.status||error?.status;
+ let code=error?.code;
+ try{if(error?.context?.json)code=(await error.context.json()).error||code}catch{}
+ let message=`We could not complete this request. Try again or email ${S.email}.`;
+ if(status===409)message='Your account has a report in progress. Email us to resolve it before deletion.';
+ else if(status===429||/rate_limit/.test(code))message='Too many requests. Please try again later or contact us for help.';
+ else if(['invalid_credentials','confirmation_required','current_password_invalid','invalid_password'].includes(code))message='Check your account email and current password and try again.';
+ else if(code==='same_password')message='Choose a different password.';
+ else if(code==='weak_password')message='Choose a longer, harder-to-guess password.';
+ else if(status===401)message='Please sign in again.';
+ say(id,message);
 }
 async function load(){
  $('contactEmail').textContent=S.email;$('contactEmail').href=`mailto:${S.email}`;
@@ -17,10 +26,10 @@ async function load(){
  $('settings').hidden=false;
  const m=user.user_metadata||{};
  $('fullName').value=m.full_name||'';$('company').value=m.company||'';$('jobTitle').value=m.title||'';$('country').value=m.country||'';
- $('newEmail').value=user.email||'';$('deleteEmail').value=user.email||'';
+ $('username').value=$('newEmail').value=$('deleteEmail').value=user.email||'';
 }
 document.addEventListener('DOMContentLoaded',async()=>{
- if(!S?.supabaseUrl||!S?.supabaseKey){$('loading').textContent='Account settings are temporarily unavailable.';return}
+ if(!S?.supabaseUrl||!S?.supabaseKey||!window.supabase){$('loading').textContent='Account settings are temporarily unavailable. Reload the page to try again.';return}
  sb=supabase.createClient(S.supabaseUrl,S.supabaseKey);
  try{await load()}catch{$('loading').textContent='Account settings could not load. Refresh the page and try again.'}
 });
@@ -35,14 +44,27 @@ $('emailForm').onsubmit=async e=>{
  e.preventDefault();const button=e.submitter,next=$('newEmail').value.trim();
  if(next.toLowerCase()===user.email.toLowerCase()){say('emailMsg','That is already your account email.');return}
  button.disabled=true;say('emailMsg','Sending confirmation…');
- const{error}=await sb.auth.updateUser({email:next});button.disabled=false;
+ const{error}=await sb.auth.updateUser({email:next},{emailRedirectTo:location.origin+'/'});button.disabled=false;
  if(error){showFailure('emailMsg',error);return}
  say('emailMsg','Check your current and new inboxes for the confirmation steps. Your email changes after confirmation.')
+};
+$('passwordForm').onsubmit=async e=>{
+ e.preventDefault();
+ const button=e.submitter;button.disabled=true;say('securityMsg','Changing password…');
+ try{
+  const {error:check}=await sb.auth.signInWithPassword({email:user.email,password:$('currentPassword').value});
+  if(check)return showFailure('securityMsg',check);
+  const {error}=await sb.auth.updateUser({current_password:$('currentPassword').value,password:$('newPassword').value});
+  if(error)return showFailure('securityMsg',error);
+  say('securityMsg','Your password was changed.');
+ }catch(error){await showFailure('securityMsg',error)}
+ finally{button.disabled=false;$('passwordForm').reset()}
 };
 $('resetPassword').onclick=async e=>{
  const button=e.currentTarget;button.disabled=true;say('securityMsg','Sending a reset link…');
  const{error}=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:`${location.origin}/`});button.disabled=false;
- say('securityMsg',error?`We could not send the link. Email ${S.email} for help.`:`A password reset link was sent to ${user.email}.`)
+ if(error)return showFailure('securityMsg',error);
+ say('securityMsg',`A password reset link was sent to ${user.email}.`)
 };
 $('signOutOthers').onclick=async e=>{
  const button=e.currentTarget;button.disabled=true;const{error}=await sb.auth.signOut({scope:'others'});button.disabled=false;

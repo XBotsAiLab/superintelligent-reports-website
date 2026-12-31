@@ -30,12 +30,12 @@ Deno.serve(async req => {
 
   const auth = createClient(PROJECT_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${bearer}` } } });
   const { data: { user }, error: authError } = await auth.auth.getUser(bearer);
-  if (authError || !user) return json({ error: 'sign_in_required' }, 401, origin);
+  if (authError || !user?.email || !user.email_confirmed_at) return json({ error: 'sign_in_required' }, 401, origin);
 
   if (body.action === 'export') {
     const [{ data: profile, error: profileError }, { data: purchases, error: purchasesError }, { data: orders, error: ordersError }] = await Promise.all([
-      auth.from('profiles').select('terms_version').eq('id', user.id).maybeSingle(),
-      auth.from('purchases').select('*'),
+      auth.from('profiles').select('terms_version,terms_at').eq('id', user.id).maybeSingle(),
+      auth.from('purchases').select('email,report_id').eq('email', user.email!.toLowerCase()),
       admin.from('report_orders').select('public_order_number,order_kind,report_id,product_title,product_summary,product_price,customer_name,customer_email,invoice_details,customer_prompt,status,created_at,updated_at').eq('user_id', user.id).order('created_at', { ascending: false }),
     ]);
     if (profileError || purchasesError || ordersError) return json({ error: 'export_unavailable' }, 500, origin);
@@ -58,22 +58,32 @@ Deno.serve(async req => {
     const { data: verified, error: passwordError } = await reauth.auth.signInWithPassword({ email: user.email, password });
     if (passwordError || verified.user?.id !== user.id) return json({ error: 'invalid_credentials' }, 401, origin);
 
+    await reauth.auth.signOut({ scope: 'local' });
     const { data: active, error: activeError } = await admin.from('report_orders').select('public_order_number').eq('user_id', user.id).in('status', ['queued', 'generating', 'awaiting_review', 'revision_requested']);
     if (activeError) return json({ error: 'deletion_check_failed' }, 500, origin);
     if (active?.length) return json({ error: 'active_orders', orderNumbers: active.map(order => order.public_order_number) }, 409, origin);
 
-    const { data: orders, error: orderError } = await admin.from('report_orders').select('presentation_path,presentation_pptx_path').eq('user_id', user.id);
+    const { data: orders, error: orderError } = await admin.from('report_orders').select('id,presentation_path,presentation_pptx_path').eq('user_id', user.id);
     if (orderError) return json({ error: 'deletion_check_failed' }, 500, origin);
-    const paths = [...new Set((orders || []).flatMap(order => [order.presentation_path, order.presentation_pptx_path]).filter((path): path is string => !!path))];
+    const paths: string[] = [];
+    for (const order of orders || []) {
+      if (!order.presentation_path && !order.presentation_pptx_path) continue;
+      for (let offset = 0; ; offset += 100) {
+        const { data: files, error } = await admin.storage.from('presentations').list(order.id, { offset, limit: 100 });
+        if (error || !files) return json({ error: 'deletion_check_failed' }, 500, origin);
+        for (const file of files) paths.push(order.id + '/' + file.name);
+        if (files.length < 100) break;
+      }
+    }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) return json({ error: 'deletion_failed' }, 500, origin);
 
     let cleanupComplete = true;
-    const { error: purchaseCleanupError } = await admin.from('purchases').delete().eq('email', user.email);
+    const { error: purchaseCleanupError } = await admin.from('purchases').delete().eq('email', user.email.toLowerCase());
     if (purchaseCleanupError) cleanupComplete = false;
-    if (paths.length) {
-      const { error } = await admin.storage.from('presentations').remove(paths);
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error } = await admin.storage.from('presentations').remove(paths.slice(i, i + 100));
       if (error) cleanupComplete = false;
     }
     return json({ deleted: true, cleanupComplete }, 200, origin);

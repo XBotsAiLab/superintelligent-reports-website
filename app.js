@@ -125,6 +125,7 @@ function route(){
  const h=location.hash.slice(1),r=h.startsWith('report-')&&ALL.find(r=>r.id===h.slice(7));
  if(stop){pending=h;if(mode!==stop)form(stop);show('gate');scrollTo(0,0);return}
  if(user&&mode!=='in')form('in');
+ if(!user&&h==='sign-in'){pending='';form('in');show('gate');scrollTo(0,0);return}
  if(!user&&(S.gate==='site'||r)){pending=h;show('gate');if(r)scrollTo(0,0);return}
  if(r){report(r);show('report');scrollTo(0,0);return}
  if(h==='admin'&&admin){show('admin');openAdmin();scrollTo(0,0);return}
