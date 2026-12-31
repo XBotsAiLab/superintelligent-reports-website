@@ -113,7 +113,7 @@ $('acct').onclick=async()=>{
 function show(v){
  const shut=v==='gate'&&S.gate==='site';
  $('gate').hidden=v!=='gate';$('inside').hidden=v!=='home';$('report').hidden=v!=='report';$('admin').hidden=v!=='admin';$('adm').hidden=!admin||v==='gate';$('find').hidden=shut||v==='admin';
- $('acct').textContent=user?'Sign out':'Sign in';$('acct').hidden=v==='gate';document.querySelectorAll('nav a').forEach(a=>a.hidden=shut)}
+ $('acct').textContent=user?'Sign out':'Sign in';$('acct').hidden=v==='gate';document.querySelectorAll('nav a').forEach(a=>a.hidden=shut);$('settingsLink').hidden=shut||!user}
 $('adm').onclick=()=>{if(location.hash==='#admin')openAdmin();else location.hash='admin'};
 function openAdmin(){
  const go=()=>AdminPage($('admin'),{sb,reports:S.reports,example:live?null:AdminExample(S.reports[0].id)});

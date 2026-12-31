@@ -64,7 +64,11 @@ async function verifyOrderToken(id: string, supplied: string) {
 }
 async function verifyReviewToken(id: string, supplied: string) {
   const { data, error } = await admin.from('report_orders').select('*').eq('id', id).maybeSingle();
-  if (error || !data?.review_token_hash || await hash(supplied) !== data.review_token_hash) return null;
+  if (error || !data) return null;
+  const suppliedHash = await hash(supplied);
+  const activeHashes: string[] = Array.isArray(data.review_token_hashes) ? data.review_token_hashes : [];
+  if (data.review_token_hash && !activeHashes.includes(data.review_token_hash)) activeHashes.push(data.review_token_hash);
+  if (!activeHashes.includes(suppliedHash)) return null;
   return data;
 }
 
@@ -160,9 +164,14 @@ Deno.serve(async (req) => {
       const order = await verifyOrderToken(String(body.orderId ?? ''), String(body.callbackToken ?? ''));
       if (!order || order.status !== 'awaiting_review' || !order.presentation_path) return json({ error: 'invalid_callback' }, 401);
       const reviewToken = token();
-      const { error } = await admin.from('report_orders').update({ review_token_hash: await hash(reviewToken), updated_at: new Date().toISOString() }).eq('id', order.id);
+      const reviewTokenHash = await hash(reviewToken);
+      const reviewTokenHashes: string[] = Array.isArray(order.review_token_hashes) ? [...order.review_token_hashes] : [];
+      if (order.review_token_hash && !reviewTokenHashes.includes(order.review_token_hash)) reviewTokenHashes.push(order.review_token_hash);
+      reviewTokenHashes.push(reviewTokenHash);
+      const { error } = await admin.from('report_orders').update({ review_token_hash: reviewTokenHash, review_token_hashes: [...new Set(reviewTokenHashes)], updated_at: new Date().toISOString() }).eq('id', order.id);
       if (error) return json({ error: 'review_token_failed' }, 500);
-      return json({ id: order.id, orderNumber: order.public_order_number, productTitle: order.product_title, customerName: order.customer_name, customerEmail: order.customer_email, revision: order.revision_count, reviewToken });
+      const reviewUrl = `https://superintelligentreports.com/review.html?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(reviewToken)}`;
+      return json({ id: order.id, orderNumber: order.public_order_number, productTitle: order.product_title, customerName: order.customer_name, customerEmail: order.customer_email, revision: order.revision_count, reviewToken, reviewUrl });
     }
 
     if (body.action === 'email_sent') {
@@ -187,7 +196,7 @@ Deno.serve(async (req) => {
         if (order.status !== 'awaiting_review' || !order.presentation_pptx_path) return json({ error: 'not_ready_for_review' }, 409);
         const { data, error } = await admin.storage.from('presentations').createSignedUrl(order.presentation_pptx_path, 60 * 60 * 24 * 30, { download: `${order.product_title}.pptx` });
         if (error || !data?.signedUrl) return json({ error: 'customer_link_unavailable' }, 500);
-        const { error: updateError } = await admin.from('report_orders').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('id', id);
+        const { error: updateError } = await admin.from('report_orders').update({ status: 'approved', review_token_hash: null, review_token_hashes: [], updated_at: new Date().toISOString() }).eq('id', id);
         if (updateError) return json({ error: 'approval_failed' }, 500);
         return json({ status: 'approved', customerLink: data.signedUrl });
       }
@@ -196,7 +205,7 @@ Deno.serve(async (req) => {
         if (order.status !== 'awaiting_review' || notes.length < 5 || notes.length > 3000) return json({ error: 'revision_notes_required' }, 400);
         const callbackToken = token();
         const revision = order.revision_count + 1;
-        await admin.from('report_orders').update({ status: 'revision_requested', revision_count: revision, review_notes: notes, callback_token_hash: await hash(callbackToken), review_token_hash: null, updated_at: new Date().toISOString() }).eq('id', id);
+        await admin.from('report_orders').update({ status: 'revision_requested', revision_count: revision, review_notes: notes, callback_token_hash: await hash(callbackToken), review_token_hash: null, review_token_hashes: [], updated_at: new Date().toISOString() }).eq('id', id);
         try {
           const run = await fire({ ...order, revision_count: revision }, callbackToken, notes);
           await admin.from('report_orders').update({ status: 'generating', claude_session_id: run.claude_code_session_id, claude_session_url: run.claude_code_session_url, updated_at: new Date().toISOString() }).eq('id', id);

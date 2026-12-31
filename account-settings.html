@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="description" content="Manage your Superintelligent Reports account and privacy requests.">
+<title>Account settings | Superintelligent Reports</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/brand/favicon.png">
+<style>
+:root{color-scheme:light;--ink:#10233f;--deep:#0a1830;--body:#3e4e63;--paper:#fff;--mist:#e4ebee;--orange:#c94f0a;--pale:#c9d8e4}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif}a{color:inherit}button,input{font:inherit}header{background:var(--deep);color:#fff;padding:0 20px}header .in{max-width:980px;min-height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}header a{text-decoration:none}header .brand{display:flex;align-items:center;gap:10px;font:600 19px 'Space Grotesk',Arial,sans-serif}header .brand img{width:32px;height:32px}header .home{color:var(--pale)}main{max-width:900px;margin:36px auto;padding:0 20px 70px}h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.15}h1{font-size:clamp(30px,5vw,42px);margin:0 0 8px}h2{font-size:23px;margin:0 0 8px}h3{font-size:19px;margin:0 0 8px}.lead,.muted{color:var(--body)}.card{background:#fff;border:1px solid #d5dee4;border-radius:8px;padding:clamp(18px,4vw,30px);margin-top:20px}.card>p{margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:grid;gap:6px;font-weight:600}.field input{width:100%;min-height:46px;padding:10px 12px;border:1px solid #9cacba;border-radius:4px;color:var(--ink);background:#fff}.w{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:4px;background:var(--orange);color:white;font-weight:600;cursor:pointer;text-decoration:none}.btn.secondary{background:var(--ink)}.btn.danger{background:#a52a1c}.btn:disabled{opacity:.55;cursor:wait}.msg{min-height:24px;margin:14px 0 0;font-weight:600}.notice{padding:14px 16px;background:#edf2f5;border-left:4px solid #d66b27;margin:14px 0}.dangerbox{border-color:#e1c4be}.dangerbox .notice{background:#fff1ee;border-color:#a52a1c}.field small{color:var(--body);font-weight:400}.inline{display:flex;align-items:flex-start;gap:10px}.inline input{margin-top:5px}.none{padding:18px 0}.footer{margin-top:20px;color:var(--body);font-size:14px}.footer a{color:var(--ink)}[hidden]{display:none!important}:focus-visible{outline:3px solid #4da3ee;outline-offset:3px}
+@media(max-width:620px){main{margin-top:24px}.grid{grid-template-columns:1fr}.w{grid-column:auto}.actions .btn{width:100%}header .brand{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><img src="/brand/logo-mark-navy.svg" alt=""><span>Superintelligent Reports</span></a><a class="home" href="/">Back to reports</a></div></header>
+<main>
+<h1>Account settings</h1><p class="lead">Manage your profile, sign-in details and privacy requests.</p>
+<section id="loading" class="card"><p>Loading your account…</p></section>
+<section id="signedOut" class="card" hidden><h2>Sign in to manage your account</h2><p class="muted">Your settings are available after you sign in.</p><div class="actions"><a class="btn" href="/#home">Go to the website</a></div></section>
+<div id="settings" hidden>
+ <section class="card"><h2>Profile</h2><p class="muted">Update the details attached to your account.</p><form id="profileForm" class="grid">
+  <label class="field">Full name<input id="fullName" name="full_name" maxlength="120" autocomplete="name" required></label>
+  <label class="field">Company <small>Optional</small><input id="company" name="company" maxlength="160" autocomplete="organization"></label>
+  <label class="field">Job title <small>Optional</small><input id="jobTitle" name="title" maxlength="120" autocomplete="organization-title"></label>
+  <label class="field">Country <small>Optional</small><input id="country" name="country" maxlength="100" autocomplete="country-name"></label>
+  <div class="w"><button class="btn" type="submit">Save profile</button><p class="msg" id="profileMsg" role="status"></p></div>
+ </form></section>
+ <section class="card"><h2>Email address</h2><p class="muted">Changing your email may require confirmation from your current and new addresses.</p><form id="emailForm" class="grid">
+  <label class="field w">New email<input id="newEmail" name="email" type="email" autocomplete="email" required></label>
+  <div class="w"><button class="btn" type="submit">Change email</button><p class="msg" id="emailMsg" role="status"></p></div>
+ </form></section>
+ <section class="card"><h2>Password and sessions</h2><p class="muted">We’ll email you a secure password reset link. You can also sign out this account on other devices.</p><div class="actions"><button class="btn secondary" id="resetPassword" type="button">Send password reset link</button><button class="btn secondary" id="signOutOthers" type="button">Sign out other devices</button></div><p class="msg" id="securityMsg" role="status"></p></section>
+ <section class="card"><h2>Your account data</h2><p class="muted">Download the profile, report purchases and custom report orders currently associated with your account. For other personal information or a correction that isn’t listed here, email us.</p><div class="actions"><button class="btn secondary" id="exportData" type="button">Download account data</button><a class="btn secondary" id="privacyEmail" href="mailto:">Email a privacy request</a></div><p class="msg" id="privacyMsg" role="status"></p></section>
+ <section class="card dangerbox"><h2>Delete account</h2><p class="muted">This permanently removes your sign-in and account-linked data, including report access and completed custom-order records. A custom order that is still in progress must finish or be resolved with our team first. Account deletion does not recall messages already delivered to email inboxes or immediately remove copies held in provider backups.</p>
+  <div class="notice">To confirm, enter your current password, your account email and the word <b>DELETE</b>. You will be signed out when deletion completes.</div>
+  <form id="deleteForm" class="grid">
+   <label class="field">Account email<input id="deleteEmail" type="email" autocomplete="username" required></label>
+   <label class="field">Current password<input id="deletePassword" type="password" autocomplete="current-password" required></label>
+   <label class="field w">Type DELETE to confirm<input id="deleteWord" autocomplete="off" required pattern="DELETE" title="Type DELETE exactly"></label>
+   <label class="w inline"><input id="deleteAcknowledge" type="checkbox" required><span>I understand that this permanently removes my account and access to account-linked reports.</span></label>
+   <div class="w"><button class="btn danger" id="deleteButton" type="submit">Permanently delete account</button><p class="msg" id="deleteMsg" role="status"></p></div>
+  </form>
+ </section>
+</div>
+<p class="footer">Need help with your privacy rights? Contact <a id="contactEmail"></a>. Deletion and access requests are handled subject to applicable legal exceptions.</p>
+</main>
+<script src="settings.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script src="account-settings.js"></script>
+</body>
+</html>
