@@ -174,6 +174,7 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
      state='sent';id=r.data.id;pendingOrder=undefined
     }
     else if(r.error?.context?.status===429)state='limit';
+    else if(r.error?.context?.status===503)state='paused';
    }
    else state='unavailable';
   }
@@ -184,6 +185,7 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  if(state==='sent'){const to=d.Email;sent();if(o.dataset.mail)line(kind==='request'?'Our researchers are on it. We will email you with the next step soon.':`We sent a confirmation to ${to}.`)}
  else if(state==='limit'){line('You have reached the limit for today.',1);byMail('Send this one by email')}
  else if(state==='unavailable'){line('Online ordering is temporarily unavailable.',1);byMail('Send the order by email')}
+ else if(state==='paused'){line('Automated report ordering is temporarily paused.',1);line('Your request was not submitted. Please check back later.')}
  else if(state==='failed'){line(kind==='order'?'We could not confirm your order. Please try again.':'This was not sent. Please try again.',1);if(kind!=='order')byMail('Or send it by email')}
  else{line(thanks,1);line(next);line(`Preview: this is what your customer will see. Nothing was sent, because email is not connected yet.`);byMail('Send it by email for now')}
  f.append(o);o.scrollIntoView({block:'nearest'})});
