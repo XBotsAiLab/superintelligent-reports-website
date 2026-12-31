@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/share/:reportId", "destination": "/api/share?id=:reportId" }
+  ]
+}
