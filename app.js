@@ -165,7 +165,14 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
     const key=JSON.stringify(order);
     if(pendingOrder?.key!==key)pendingOrder={key,id:crypto.randomUUID()};
     const r=await sb.functions.invoke('report-orders',{body:{action:'submit',...order,orderId:pendingOrder.id,orderNumber:publicNumber}});
-    if(!r.error&&r.data?.accepted){state='sent';id=r.data.id;pendingOrder=undefined}
+    if(!r.error&&r.data?.accepted){
+     if(kind==='request'){
+      const alertId=Number.parseInt(pendingOrder.id.replaceAll('-','').slice(0,13),16);
+      const alert=await fetch('/api/request-alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'request',id:alertId,reference:publicNumber,name:d.Name,email:d.Email,topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company||''})});
+      if(!alert.ok)throw new Error('Order alert email failed');
+     }
+     state='sent';id=r.data.id;pendingOrder=undefined
+    }
     else if(r.error?.context?.status===429)state='limit';
    }
    else state='unavailable';
