@@ -41,7 +41,7 @@ function track(kind,report){
 
 // ---- one report: the free pages, then the locked part. Locked pages are never sent to the browser
 function report(r){
- const free=Math.min(S.freePages,r.pages),mine=owned.has(r.id);track('preview',r.id);
+ const free=Math.min(Number(r.freePages||S.freePages),r.pages),mine=owned.has(r.id);track('preview',r.id);
  $('rt').textContent=r.title;$('ra').textContent=r.about;$('rm').textContent=`${r.pages} pages, ${when(r)}, ${names(r)}`;
  $('read').innerHTML=Array.from({length:free},(_,i)=>`<img src="img/${esc(r.id)}/${i+1}.webp" width="1280" height="720" ${i?'loading="lazy"':''} alt="Page ${i+1}">`).join('')+
  (mine?'<div class="lock"><h3>You own this report</h3><p>Download the PDF to read every page.</p><button class="btn act" style="margin-top:22px"></button></div>':
@@ -141,7 +141,7 @@ document.querySelectorAll('.emalso').forEach(p=>{p.hidden=!S.emailAlso;const a=p
 $('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
-const KIND={fRequest:['request','Thank you, we have your request.','Our researchers will prepare a custom report for review before we email you the next step.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare your report for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
+const KIND={fRequest:['request','Thank you, we have your request.','The founders have been emailed and will follow up about scope and pricing. Custom report generation is currently paused.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare your report for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
 let pendingOrder, pendingPublicOrder;
 const newOrderNumber=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
 const orderNumberFor=key=>{if(pendingPublicOrder?.key!==key)pendingPublicOrder={key,value:newOrderNumber()};return pendingPublicOrder.value};
