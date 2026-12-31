@@ -17,7 +17,7 @@ const SETTINGS = {
       title: 'Fiber optics R&D intelligence report, 2026 to 2031',
       about: 'Who is winning in fiber, what they are patenting, what fiber costs and where new capacity is being built.',
       date: '2026-12-31', pages: 52, price: '$490',
-      payLink: '',                   // checkout link, e.g. 'https://yourshop.gumroad.com/l/fiber-2026'. Empty = order by email
+      payLink: 'https://sireports.gumroad.com/l/fiber-2026',
       themes: ['innovation', 'patents', 'datacenter', 'industrial'],
       includes: ['20 patents published in 2026, each summarized', 'Profiles of Corning, Prysmian, Sumitomo Electric and Lightera (formerly OFS)', 'Top ten makers by global market share', 'Eleven key suppliers with public contacts', 'Ten startups and ten university groups to watch', 'Price scenarios to 2031', 'Sources listed page by page'],
       chapters: [['Introduction', 1, 6], ['Innovation', 7, 15], ['Patents', 16, 22], ['Market', 23, 34], ['Key applications', 35, 42], ['Cost', 43, 46], ['Capacity volumes', 47, 49], ['Next steps and sources', 50, 52]],
@@ -27,7 +27,7 @@ const SETTINGS = {
       title: "How to become a millionaire in 2027 with AI: the one-person business report",
       about: "How to start and grow a one-person business from home with AI tools, with the real odds, costs by country and ten beginner examples. No income is promised.",
       date: "2026-12-31", pages: 64, price: "$25",
-      payLink: '',                   // checkout link for this report
+      payLink: 'https://sireports.gumroad.com/l/Ai-business-2027',
       themes: ["innovation"],
       includes: ["Ten step-by-step examples for people who never worked or earned before", "30 AI tools with prices, and step-by-step guides for ten of them", "Eight markets sized from 2025 to 2031", "How to build your first AI agent", "First ten customers, a 90-day marketing plan and four growth stages", "Living costs in 18 countries, and registration costs where we could check them", "Ten startups, ten key suppliers and ten university studies"],
       chapters: [["Introduction", 1, 3], ["Why now", 4, 7], ["Beginner workshop", 8, 18], ["Money plan", 19, 22], ["Market size", 23, 26], ["AI tools", 27, 40], ["AI agents", 41, 44], ["Marketing and scale", 45, 49], ["Cost by country", 50, 53], ["People and research", 54, 59], ["Action plan and sources", 60, 64]],
