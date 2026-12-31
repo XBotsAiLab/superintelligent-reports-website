@@ -139,8 +139,11 @@ document.querySelectorAll('.emalso').forEach(p=>{p.hidden=!S.emailAlso;const a=p
 $('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
-const KIND={fRequest:['request','Thank you, we have your request.','We will email you the scope and price.'],fOrder:['order','Thank you, we have your order.','We will email you a payment link. The report is then emailed to you as soon as you have paid.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
+const KIND={fRequest:['request','Thank you, we have your request.','Our researchers are on it. We will email you with the next step soon.'],fOrder:['order','Thank you, we have your order.','We will email you a payment link. The report is then emailed to you as soon as you have paid.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
 let pendingOrder;
+let pendingPublicOrder;
+const newOrderNumber=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
+const orderNumberFor=(key)=>{if(pendingPublicOrder?.key!==key)pendingPublicOrder={key,value:newOrderNumber()};return pendingPublicOrder.value};
 document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  e.preventDefault();
  const[kind,thanks,next]=KIND[f.id],d=Object.fromEntries([...new FormData(f)].filter(x=>x[1].trim())),b=f.querySelector('.btn'),label=b.textContent;
@@ -148,7 +151,8 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  f.querySelector('.done')?.remove();const o=document.createElement('div');o.className='done';o.setAttribute('role','status');
  const line=(t,bold)=>{const p=document.createElement('p');p.style.marginTop=o.children.length?'8px':0;if(bold)p.style.fontWeight=600;p.textContent=t;o.append(p);return p};
  const byMail=t=>{const a=document.createElement('a');a.textContent=t;a.href=mail(f.dataset.s,Object.entries(d).map(([k,v])=>`${k}: ${v}`).join('\n'));line('').append(a,` (${both.join(' and ')})`)};
- const sent=n=>{line(thanks,1);line(next+(n?` Your number is ${n}.`:''));f.reset();fill()};
+ const publicNumber=(kind==='order'||kind==='request')?orderNumberFor(JSON.stringify({kind,...d})):'';
+ const sent=()=>{line(thanks,1);line(next);if(publicNumber)line(`Order number: ${publicNumber}`,1);f.reset();fill();pendingPublicOrder=undefined};
  let state='preview',id;
  b.disabled=true;b.textContent='Sending';
  try{
@@ -157,15 +161,15 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
    const order={reportId:$('dlg').dataset.id,name:d.Name,email:d.Email,invoiceDetails:d['Company and country']};
    const key=JSON.stringify(order);
    if(pendingOrder?.key!==key)pendingOrder={key,id:crypto.randomUUID()};
-   const r=await fetch('/api/report-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...order,orderId:pendingOrder.id})});
+   const r=await fetch('/api/report-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...order,orderId:pendingOrder.id,reference:publicNumber})});
    if(r.ok&&(await r.json()).accepted){state='sent';pendingOrder=undefined}
    else if(r.status===503)state='unavailable';
   }
-  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1;if(kind==='request'){try{const a=await fetch('/api/request-alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind,name:d.Name,email:d.Email,topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company})});if(a.ok&&(await a.json()).accepted)o.dataset.mail=1;else o.dataset.alertFailed=1}catch{o.dataset.alertFailed=1}}}else if(r.error.context?.status===429)state='limit'}
+  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1;if(kind==='request'){try{const a=await fetch('/api/request-alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind,name:d.Name,email:d.Email,topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company,reference:publicNumber})});if(a.ok&&(await a.json()).accepted)o.dataset.mail=1;else o.dataset.alertFailed=1}catch{o.dataset.alertFailed=1}}}else if(r.error.context?.status===429)state='limit'}
   else if(S.formUrl){state='failed';const r=await fetch(S.formUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({subject:f.dataset.s,...d})});if(r.ok)state='sent'}
  }catch{}
  b.disabled=false;b.textContent=label;
- if(state==='sent'){sent(id);if(kind==='request'&&o.dataset.alertFailed){line('Your request is saved, but we could not alert the team. Please email us directly.',1);byMail('Email the founders')}else if(o.dataset.mail)line(kind==='request'?'The founders were notified by email.':`We sent a confirmation to ${d.Email}.`)}
+ if(state==='sent'){sent();if(kind==='request'&&o.dataset.alertFailed){line('Your request is saved, but we could not alert the team. Please email us directly.',1);byMail('Email the founders')}else if(o.dataset.mail)line(kind==='request'?'Our researchers are on it. We will email you with the next step soon.':`We sent a confirmation to ${d.Email}.`)}
  else if(state==='limit'){line('You have reached the limit for today.',1);byMail('Send this one by email')}
  else if(state==='unavailable'){line('Online ordering is temporarily unavailable.',1);byMail('Send the order by email')}
  else if(state==='failed'){line(kind==='order'?'We could not confirm your order. Please try again.':'This was not sent. Please try again.',1);if(kind!=='order')byMail('Or send it by email')}
