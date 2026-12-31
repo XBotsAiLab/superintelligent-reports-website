@@ -20,7 +20,8 @@ export async function POST(request) {
   const type = String(body?.type ?? '').trim();
   const neededWithin = String(body?.neededWithin ?? '').trim();
   const company = String(body?.company ?? '').trim();
-  if (!Number.isSafeInteger(id) || id < 1 || body?.kind !== 'request' ||
+  const reference = String(body?.reference ?? '');
+  if (!/^[0-9]{6}$/.test(reference) || !Number.isSafeInteger(id) || id < 1 || body?.kind !== 'request' ||
       !name || name.length > 120 || !emailPattern.test(email) || email.length > 254 ||
       !topic || topic.length > 8000 || type.length > 100 || neededWithin.length > 80 || company.length > 500) {
     return Response.json({ error: 'invalid_request' }, { status: 400 });
@@ -41,9 +42,10 @@ export async function POST(request) {
         from: REPORT_ORDER_FROM,
         to: recipients,
         reply_to: email,
-        subject: `New special report request #${id}: ${topic.slice(0, 100)}`,
+        subject: `New special report request ${reference}: ${topic.slice(0, 100)}`,
         text: [
-          `Request number: ${id}`,
+          `Order number: ${reference}`,
+          `Internal request ID: ${id}`,
           `Topic: ${topic}`,
           `Type: ${type || 'Not specified'}`,
           `Needed within: ${neededWithin || 'Not specified'}`,
