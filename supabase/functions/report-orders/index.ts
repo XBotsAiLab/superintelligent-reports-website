@@ -80,6 +80,7 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'invalid_json' }, 400); }
 
+  if (body.action === 'submit') return json({ error: 'automation_paused' }, 503);
   try {
     if (body.action === 'submit') {
       const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
