@@ -161,11 +161,11 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
    if(r.ok&&(await r.json()).accepted){state='sent';pendingOrder=undefined}
    else if(r.status===503)state='unavailable';
   }
-  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1}else if(r.error.context?.status===429)state='limit'}
+  else if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1;if(kind==='request'){try{const a=await fetch('/api/request-alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind,name:d.Name,email:d.Email,topic:d.Topic,type:d.Type,neededWithin:d['Needed within'],company:d.Company})});if(a.ok&&(await a.json()).accepted)o.dataset.mail=1;else o.dataset.alertFailed=1}catch{o.dataset.alertFailed=1}}}else if(r.error.context?.status===429)state='limit'}
   else if(S.formUrl){state='failed';const r=await fetch(S.formUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({subject:f.dataset.s,...d})});if(r.ok)state='sent'}
  }catch{}
  b.disabled=false;b.textContent=label;
- if(state==='sent'){const to=d.Email;sent(id);if(o.dataset.mail)line(`We sent a confirmation to ${to}.`)}
+ if(state==='sent'){sent(id);if(kind==='request'&&o.dataset.alertFailed){line('Your request is saved, but we could not alert the team. Please email us directly.',1);byMail('Email the founders')}else if(o.dataset.mail)line(kind==='request'?'The founders were notified by email.':`We sent a confirmation to ${d.Email}.`)}
  else if(state==='limit'){line('You have reached the limit for today.',1);byMail('Send this one by email')}
  else if(state==='unavailable'){line('Online ordering is temporarily unavailable.',1);byMail('Send the order by email')}
  else if(state==='failed'){line(kind==='order'?'We could not confirm your order. Please try again.':'This was not sent. Please try again.',1);if(kind!=='order')byMail('Or send it by email')}
