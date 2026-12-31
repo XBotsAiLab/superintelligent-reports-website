@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
     if (body.action === 'email_sent') {
       const order = await verifyOrderToken(String(body.orderId ?? ''), String(body.callbackToken ?? ''));
       if (!order || order.status !== 'awaiting_review') return json({ error: 'invalid_callback' }, 401);
-      await admin.from('report_orders').update({ callback_token_hash: null, review_email_sent_at: new Date().toISOString() }).eq('id', order.id);
+      await admin.from('report_orders').update({ review_email_sent_at: new Date().toISOString() }).eq('id', order.id);
       return json({ accepted: true });
     }
 
