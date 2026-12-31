@@ -10,7 +10,7 @@ export async function GET(request) {
   const base = 'https://superintelligentreports.com';
   const canonical = `${base}/share/${encodeURIComponent(report.id)}`;
   const target = `${base}/#report-${encodeURIComponent(report.id)}`;
-  const image = `${base}/img/${encodeURIComponent(report.id)}/1.webp`;
+  const image = `${base}/img/${encodeURIComponent(report.id)}/share.jpg`;
   const title = `${report.title} | Superintelligent Reports`;
   const description = report.about;
   const html = `<!doctype html>
