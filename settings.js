@@ -35,3 +35,5 @@ const SETTINGS = {
     }
   ]
 };
+
+if (typeof module !== 'undefined') module.exports = SETTINGS;

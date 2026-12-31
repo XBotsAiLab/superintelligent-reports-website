@@ -140,6 +140,7 @@ $('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
 const KIND={fRequest:['request','Thank you, we have your request.','We will email you the scope and price.'],fOrder:['order','Thank you, we have your order.','We will email you a payment link. The report is then emailed to you as soon as you have paid.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
+let pendingOrder;
 document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  e.preventDefault();
  const[kind,thanks,next]=KIND[f.id],d=Object.fromEntries([...new FormData(f)].filter(x=>x[1].trim())),b=f.querySelector('.btn'),label=b.textContent;
@@ -152,12 +153,22 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
  b.disabled=true;b.textContent='Sending';
  try{
   if(live){state='failed';const r=await sb.functions.invoke('request',{body:{kind,...d,...(kind==='order'?{report_id:$('dlg').dataset.id}:{})}});if(!r.error){state='sent';id=r.data.id;if(r.data.emailed)o.dataset.mail=1}else if(r.error.context?.status===429)state='limit'}
+  else if(kind==='order'){
+   state='failed';
+   const order={reportId:$('dlg').dataset.id,name:d.Name,email:d.Email,invoiceDetails:d['Company and country']};
+   const key=JSON.stringify(order);
+   if(pendingOrder?.key!==key)pendingOrder={key,id:crypto.randomUUID()};
+   const r=await fetch('/api/report-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...order,orderId:pendingOrder.id})});
+   if(r.ok&&(await r.json()).accepted){state='sent';pendingOrder=undefined}
+   else if(r.status===503)state='unavailable';
+  }
   else if(S.formUrl){state='failed';const r=await fetch(S.formUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({subject:f.dataset.s,...d})});if(r.ok)state='sent'}
  }catch{}
  b.disabled=false;b.textContent=label;
  if(state==='sent'){const to=d.Email;sent(id);if(o.dataset.mail)line(`We sent a confirmation to ${to}.`)}
  else if(state==='limit'){line('You have reached the limit for today.',1);byMail('Send this one by email')}
- else if(state==='failed'){line('This was not sent. Please try again.',1);byMail('Or send it by email')}
+ else if(state==='unavailable'){line('Online ordering is temporarily unavailable.',1);byMail('Send the order by email')}
+ else if(state==='failed'){line(kind==='order'?'We could not confirm your order. Please try again.':'This was not sent. Please try again.',1);if(kind!=='order')byMail('Or send it by email')}
  else{line(thanks,1);line(next);line(`Preview: this is what your customer will see. Nothing was sent, because email is not connected yet.`);byMail('Send it by email for now')}
  f.append(o);o.scrollIntoView({block:'nearest'})});
 
