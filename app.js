@@ -168,7 +168,7 @@ function route(){
  if(!user&&S.gate==='site'){pending=h;show('gate');scrollTo(0,0);return}
  if(r){report(r);show('report');scrollTo(0,0);return}
  if(h==='admin'&&admin){show('admin');openAdmin();scrollTo(0,0);return}
- show('home');const t=h&&h!=='home'&&h!=='admin'&&$(h);if(t)t.scrollIntoView();else if(h==='home')scrollTo(0,0)}
+ show('home');const t=h&&h!=='home'&&h!=='admin'&&$(h);if(t)t.scrollIntoView();else scrollTo(0,0)}
 onhashchange=route;
 
 $('serv').innerHTML=[['Innovation and R&amp;D','Which new technologies are ready, and which are still in the lab?'],['Patents','Who is filing, what do they protect and where is there room?'],['Market reporting','How big is demand, who buys and where are prices going?'],['Capital investment','Who is spending on new capacity, how much and where?'],['Business strategy','What are your competitors betting on, and how can you answer?'],['Scouting','Which startups, labs and suppliers should you talk to?']].map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('');
@@ -232,8 +232,9 @@ document.querySelectorAll('form[data-s]').forEach(f=>f.onsubmit=async e=>{
 
 if(!live){const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.append(m)} // until accounts are connected, search engines are asked not to list the site
 form('new');list();$('note').hidden=live;
-if(!live)route();
-else{
+// Render the public page immediately; do not make first paint wait on Supabase auth/network.
+route();
+if(live){
  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';
  s.onerror=()=>{route();$('jMsg').hidden=false;$('jMsg').textContent='Accounts could not load. Check your connection and open the page again.'};
  s.onload=async()=>{
