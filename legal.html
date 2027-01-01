@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Terms of use and sale, refunds and digital delivery, report disclaimer, and privacy notice for Superintelligent Reports.">
+  <meta name="robots" content="index,follow">
+  <title>Terms, refunds and privacy | Superintelligent Reports</title>
+  <link rel="canonical" href="https://superintelligentreports.com/legal.html">
+  <link rel="icon" type="image/png" sizes="192x192" href="/brand/favicon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400..700&display=swap">
+  <style>
+    :root{color-scheme:light;--ink:#10233f;--deep:#0a1830;--body:#3e4e63;--orange:#c94f0a;--paper:#fff}
+    *{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:var(--ink);font:17px/1.6 Inter,Arial,sans-serif}
+    header{background:var(--deep);color:#fff;padding:18px max(5vw,20px)}header a{color:#fff;text-decoration:none;font:600 19px 'Space Grotesk',Arial,sans-serif}
+    main{max-width:980px;margin:40px auto;padding:clamp(20px,5vw,52px);background:#fff}
+    h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.15}h1{font-size:clamp(32px,5vw,48px);margin:0 0 8px}h2{font-size:clamp(24px,3vw,32px);margin:20px 0 14px}h3{font-size:19px;margin:26px 0 8px}
+    p,li{max-width:none;color:var(--body);line-height:1.7}p+p{margin-top:14px}li+li{margin-top:8px}a{color:#145c85}
+    .legal-index{display:flex;flex-wrap:wrap;gap:12px 24px;padding:20px 0;border-block:1px solid #d5dfe5}.legal-date{font-size:14px;color:#5d6e7d}.legal-document section{scroll-margin-top:20px;margin-top:42px}
+    footer{margin-top:48px;padding-top:20px;border-top:1px solid #d5dfe5;color:#5d6e7d;font-size:14px}
+    @media(max-width:680px){main{margin:0 auto}body{font-size:16px}}
+  </style>
+</head>
+<body class="legal-page">
+  <header><a href="/">Superintelligent Reports</a></header>
+  <main>
+    <h1>Legal documents</h1>
+    <p>Terms, refunds, report-use notice, and privacy information for this website and its reports.</p>
+    <div id="legalContent" aria-live="polite">Loading the current legal documents…</div>
+    <footer><a href="/">Return to Superintelligent Reports</a></footer>
+  </main>
+  <script>
+    fetch('/legal-content.html',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Legal documents unavailable');return response.text()}).then(html=>{document.getElementById('legalContent').innerHTML=html;if(location.hash){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)target.scrollIntoView()}}).catch(()=>{document.getElementById('legalContent').textContent='The legal documents could not be loaded. Please try again or email aiuniverse@xbotsailab.com.'});
+  </script>
+</body>
+</html>

@@ -2,15 +2,16 @@
 const SETTINGS = {
   email: 'Pratyush@xbotsailab.com',
   emailAlso: 'Pradyun@xbotsailab.com', // shown as the second contact. Leave '' for none
+  legalEmail: 'aiuniverse@xbotsailab.com', // privacy, legal and download-access requests
   siteUrl: 'https://www.superintelligentreports.com', // the site's address (also turns on the LinkedIn share button)
   formUrl: '',      // optional: a form service address, so requests and feedback arrive without the visitor's mail app
   specialPrice: 'From $950',
   hotDays: 60,      // reports newer than this appear under Hot reports
-  freePages: 4,     // pages everyone with an account can read
-  gate: 'site',     // 'site' = an account is needed to enter. 'report' = the home page is open, an account is needed to open a report
+  freePages: 4,     // preview pages available to everyone
+  gate: 'open',     // Public catalog and report previews. A free account is required to continue to checkout.
   supabaseUrl: 'https://ggqknxxelbalhhmwsibs.supabase.co', // SuperIntelligence Reports project
   supabaseKey: 'sb_publishable_OSDK7Qumi61xuh4gA6DbIg_E2DTzofV', // public browser key only
-  termsVersion: '2026-12-31', // change this date when the terms change: everyone then accepts them again. The text is in index.html
+  termsVersion: '2027-01-01', // version recorded when a member accepts the current terms
   themes: { innovation: 'Innovation', industrial: 'Industrial', medical: 'Medical', energy: 'Energy', patents: 'Patents', datacenter: 'Data center' },
   reports: [
     { id: 'fiber-2026',              // also the folder of its free pages: img/fiber-2026/1.webp to 4.webp

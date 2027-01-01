@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),S=SETTINGS,live=!!(S.supabaseUrl&&S.supabaseKey);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-let sb=null,user=null,owned=new Set(),theme='',shown=0,pending='',admin=false;
+let sb=null,user=null,owned=new Set(),theme='',shown=0,pending='',admin=false,authReason='';
 const STEP=10,ALL=[...S.reports].sort((a,b)=>b.date.localeCompare(a.date));
 const day=d=>{const[y,m,n]=d.split('-');return new Date(y,m-1,n)},age=r=>Math.round((new Date().setHours(0,0,0,0)-day(r.date))/864e5);
 const when=r=>day(r.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),names=r=>r.themes.map(t=>S.themes[t]).join(', ');
@@ -18,7 +18,7 @@ function list(){
  const n=Math.min(R.length,Math.max(shown,STEP)),where=(q?` for "${q}"`:'')+(theme?` in ${S.themes[theme]}`:'');$('more').hidden=n>=R.length;
  $('found').textContent=R.length?`${R.length} report${R.length>1?'s':''}${where}`:'';
  if(R.length){$('list').innerHTML=R.slice(0,n).map(r=>card(r,w)).join('');return}
- $('list').innerHTML='<div class="none"><h3></h3><p style="margin-top:8px">We can research it for you and deliver a special report in 24 to 48 hours.</p><button type="button" class="btn">Request this topic</button></div>';
+ $('list').innerHTML='<div class="none"><h3></h3><p style="margin-top:8px">Send a custom report request for manual review. We will email you if we wish to proceed.</p><button type="button" class="btn">Request this topic</button></div>';
  $('list').querySelector('h3').textContent='No report yet'+where;
  $('list').querySelector('button').onclick=()=>{if(!$('rTopic').value)$('rTopic').value=[q,theme&&S.themes[theme]].filter(Boolean).join(', ');location.hash='request';$('rTopic').focus({preventScroll:true})}}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;theme=b.dataset.t;shown=0;const x=$('tabs').scrollLeft;list();$('tabs').scrollLeft=x;$('tabs').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
@@ -32,7 +32,7 @@ const H=ALL.filter(r=>age(r)<=S.hotDays&&age(r)>=0).slice(0,5);
 $('hotp').textContent=H.length?`Added in the last ${S.hotDays} days`:`No new report in the last ${S.hotDays} days.`;
 $('hot').innerHTML=H.map(r=>`<a href="#report-${esc(r.id)}"><img src="img/${esc(r.id)}/1.webp" width="1280" height="720" alt=""><h3>${esc(r.title)}</h3><p>${age(r)?age(r)+' day'+(age(r)>1?'s':'')+' ago':'Today'}, ${esc(names(r))}</p></a>`).join('');
 
-// ---- visits and opened reports, for the owner's admin page. No cookie and no IP address is stored
+// ---- basic visit and report events; this app sets no tracking cookie
 const seen=new Set();
 function track(kind,report){
  const k=kind+(report||'');if(!sb||admin||(kind!=='download'&&seen.has(k)))return;seen.add(k);
@@ -49,9 +49,41 @@ function report(r){
  $('buybox').innerHTML=`<h3>${mine?'Your report':'Full report'}</h3>${mine?'':`<p class="price">${esc(r.price)}</p><p>For your own use or inside your company.</p>`}<button class="btn act"></button><button class="btn share-report" type="button" style="margin-top:8px;background:var(--ink)">Copy report link</button><p style="margin-top:12px">${mine?'You can come back and download it again at any time.':r.payLink?(live?'The PDF is emailed to you as soon as you have paid. Pay with the same email as your account, so that the report also unlocks here.':'Secure card payment, then the PDF arrives by email.'):'Send your request for a custom report. We review it and email you about the next step. No payment is taken at this step.'}</p><p class="msg" role="status"></p><ul>${r.includes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  document.querySelectorAll('.act').forEach(b=>{b.textContent=mine?'Download the PDF':r.payLink?'Buy now':'Request report';b.onclick=()=>mine?get(r):buy(r)});
  document.querySelector('.share-report').onclick=async()=>{const url=`${location.origin}/share/${encodeURIComponent(r.id)}`;try{await navigator.clipboard.writeText(url);document.querySelector('.share-report').textContent='Link copied'}catch{window.prompt('Copy this report link',url)}}}
+let legalLoaded=false,legalLoading=false,legalReachedEnd=false,legalReport=null;
+async function loadLegal(){
+ if(legalLoaded||legalLoading)return;
+ legalLoading=true;
+ try{const response=await fetch('/legal-content.html',{cache:'no-store'});if(!response.ok)throw new Error('Legal documents unavailable');$('legalBody').innerHTML=await response.text();legalLoaded=true}
+ finally{legalLoading=false}
+}
+async function openLegal(r=null){
+ legalReport=r;legalReachedEnd=false;$('legalHint').hidden=!r;$('legalActions').hidden=!r;$('agreeTerms').checked=false;$('agreeDigital').checked=false;$('legalStatus').textContent='';$('legalGo').disabled=!!r;$('tdlg').scrollTop=0;$('tdlg').showModal();
+ try{await loadLegal();$('tdlg').scrollTop=0}catch{$('legalBody').innerHTML='<p>The legal documents could not be loaded. Please try again or email aiuniverse@xbotsailab.com.</p>';return}
+ if(r){$('tdlg').scrollTop=0;updateLegalConsent()}
+}
+function updateLegalConsent(){
+ const bottom=$('tdlg').scrollHeight-$('tdlg').scrollTop-$('tdlg').clientHeight<=48;
+ if(bottom)legalReachedEnd=true;
+ $('legalGo').disabled=!(legalReachedEnd&&$('agreeTerms').checked&&$('agreeDigital').checked);
+}
+$('tdlg').addEventListener('scroll',updateLegalConsent,{passive:true});
+$('agreeTerms').onchange=updateLegalConsent;$('agreeDigital').onchange=updateLegalConsent;
+$('legalBody').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const target=$(a.getAttribute('href').slice(1));if(target){e.preventDefault();target.scrollIntoView({block:'start'});updateLegalConsent()}});
+$('legalGo').onclick=async()=>{
+ const r=legalReport;if(!r||$('legalGo').disabled)return;
+ $('legalGo').disabled=true;$('legalStatus').textContent='Recording your acceptance…';
+ const u=new URL(r.payLink);if(user?.email)u.searchParams.set('email',user.email);
+ const win=window.open('about:blank','_blank');
+ if(live){const{error}=await sb.rpc('accept_terms',{version:S.termsVersion});if(error){win?.close();$('legalStatus').textContent=`We could not record your agreement. Please try again or contact ${S.legalEmail}.`;updateLegalConsent();return}}
+ else if(user)agreed.add(user.email);
+ track('checkout',r.id);$('legalStatus').textContent='Opening secure checkout…';
+ $('tdlg').close();
+ if(win){win.opener=null;win.location.href=u.href}else location.href=u.href;
+};
 function buy(r){
- if(r.payLink){track('checkout',r.id);const u=new URL(r.payLink);if(user)u.searchParams.set('email',user.email);const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();return}
- $('dinfo').textContent=`${r.title} — custom report, listed price ${r.price}. No payment is taken at this step.`;$('dlg').dataset.id=r.id;$('dlg').showModal()}
+ if(r.payLink&&!user){pending=`report-${r.id}`;authReason='Create a free account or log in to continue to checkout. You will return to this report after signing in.';form('new');show('gate');$('jEmail').focus({preventScroll:true});scrollTo(0,0);return}
+ if(r.payLink){openLegal(r);return}
+ $('rTopic').value=`I am requesting a custom report about ${r.title}. Please review this request and email me if you wish to proceed.`;location.hash='request';$('rTopic').focus({preventScroll:true})}
 async function get(r){
  const m=$('buybox').querySelector('.msg');m.textContent='Preparing your download.';
  const{data,error}=await sb.storage.from('reports').createSignedUrl(r.id+'.pdf',60,{download:true});
@@ -74,13 +106,16 @@ const note=t=>{$('jMsg').hidden=!t;$('jMsg').textContent=t||''};
 function form(m){
  mode=m;const[title,go,swap,info]=MODE[m];
  document.querySelectorAll('[data-m]').forEach(l=>{const on=l.dataset.m.split(' ').includes(m);l.hidden=!on;l.querySelectorAll('input').forEach(i=>i.disabled=!on)});
- $('jt').textContent=title;$('jGo').textContent=go;$('jSwap').textContent=swap;$('jSwap').hidden=!swap;$('jForgot').hidden=m!=='in';$('jInfo').textContent=info;$('jInfo').hidden=!info;
+ $('jt').textContent=title;$('jGo').textContent=go;$('jSwap').textContent=swap;$('jSwap').hidden=!swap;$('jForgot').hidden=m!=='in';
+ const hint=authReason&&(m==='new'||m==='in')?authReason:info;$('jInfo').textContent=hint;$('jInfo').hidden=!hint;
+ $('gate').querySelector('h1').textContent=(m==='in'||m==='forgot')?'Welcome back to Superintelligent Reports':'Research for leaders who plan ahead';
+ $('gate').querySelector('.in>div>p').textContent=(m==='in'||m==='forgot')?'Log in to see your account and purchased reports. The catalog and previews are open to everyone.':'Create a free account to buy reports and keep your purchases together. You can browse the entire catalog and previews without signing up.';
  $('jPl').textContent=m==='reset'?'New password':'Password';$('jPh').hidden=m==='in';$('jPass').minLength=m==='in'?1:10;$('jPass').autocomplete=m==='in'?'current-password':'new-password';$('jPass').value='';$('jTerms').checked=false;note('')}
 $('jSwap').onclick=()=>mode==='terms'?$('acct').click():form(mode==='in'?'new':'in');
 $('jForgot').onclick=()=>form('forgot');
-document.querySelectorAll('[data-terms]').forEach(b=>b.onclick=()=>$('tdlg').showModal());$('tclose').onclick=()=>$('tdlg').close();
+document.querySelectorAll('[data-terms]').forEach(b=>b.onclick=()=>openLegal());$('tclose').onclick=()=>$('tdlg').close();
 const back=()=>location.origin+location.pathname;
-async function enter(){await Promise.all([purchases(),role()]);await terms();route();if(!pending)scrollTo(0,0)}
+async function enter(){authReason='';await Promise.all([purchases(),role()]);await terms();route();if(!pending)scrollTo(0,0)}
 $('fJoin').onsubmit=async e=>{
  e.preventDefault();const{email,password,terms:_,...rest}=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,k==='password'?v:v.trim()]));
  if(!live){
@@ -107,14 +142,17 @@ $('fJoin').onsubmit=async e=>{
  $('jPass').value='';$('jGo').disabled=false};
 $('acct').onclick=async()=>{
  if(user){if(sb)await sb.auth.signOut();user=null;admin=false;stop='';form('in');$('admin').replaceChildren();owned.clear();pending='';if(location.hash&&location.hash!=='#home')location.hash='home';else route()}
- else{pending='';form('in');show('gate');$('jEmail').focus({preventScroll:true})}
+ else{pending='';authReason='';form('in');show('gate');$('jEmail').focus({preventScroll:true})}
  scrollTo(0,0)};
 
 // ---- views
 function show(v){
  const shut=v==='gate'&&S.gate==='site';
  $('gate').hidden=v!=='gate';$('inside').hidden=v!=='home';$('report').hidden=v!=='report';$('admin').hidden=v!=='admin';$('adm').hidden=!admin||v==='gate';$('find').hidden=shut||v==='admin';
- $('acct').textContent=user?'Sign out':'Sign in';$('acct').hidden=v==='gate';document.querySelectorAll('nav a').forEach(a=>a.hidden=shut);$('settingsLink').hidden=shut||!user}
+ $('acct').textContent=user?'Sign out':'Log in';$('acct').hidden=shut;document.querySelectorAll('nav a').forEach(a=>a.hidden=shut);$('settingsLink').hidden=shut||!user;$('signup').hidden=shut||!!user;$('heroAuth').hidden=!!user}
+$('signup').onclick=e=>{e.preventDefault();pending='';authReason='';location.hash='sign-up'};
+$('heroSignup').onclick=()=>$('signup').click();
+$('heroLogin').onclick=()=>{$('acct').click()};
 $('adm').onclick=()=>{if(location.hash==='#admin')openAdmin();else location.hash='admin'};
 function openAdmin(){
  const go=()=>AdminPage($('admin'),{sb,reports:S.reports,example:live?null:AdminExample(S.reports[0].id)});
@@ -126,8 +164,8 @@ function route(){
  const h=location.hash.slice(1),r=h.startsWith('report-')&&ALL.find(r=>r.id===h.slice(7));
  if(stop){pending=h;if(mode!==stop)form(stop);show('gate');scrollTo(0,0);return}
  if(user&&mode!=='in')form('in');
- if(!user&&h==='sign-in'){pending='';form('in');show('gate');scrollTo(0,0);return}
- if(!user&&(S.gate==='site'||r)){pending=h;show('gate');if(r)scrollTo(0,0);return}
+ if(!user&&(h==='sign-in'||h==='sign-up')){pending='';authReason='';form(h==='sign-in'?'in':'new');show('gate');scrollTo(0,0);return}
+ if(!user&&S.gate==='site'){pending=h;show('gate');scrollTo(0,0);return}
  if(r){report(r);show('report');scrollTo(0,0);return}
  if(h==='admin'&&admin){show('admin');openAdmin();scrollTo(0,0);return}
  show('home');const t=h&&h!=='home'&&h!=='admin'&&$(h);if(t)t.scrollIntoView();else if(h==='home')scrollTo(0,0)}
@@ -141,7 +179,7 @@ document.querySelectorAll('.emalso').forEach(p=>{p.hidden=!S.emailAlso;const a=p
 $('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
-const KIND={fRequest:['request','Thank you, we have your request.','The founders have been emailed and will follow up about scope and pricing. Custom report generation is currently paused.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare your report for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
+const KIND={fRequest:['request','Thank you, we have your request.','Our team will review it and email you if we wish to proceed. No report is generated or payment taken when you submit a request.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare your report for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
 let pendingOrder, pendingPublicOrder;
 const newOrderNumber=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
 const orderNumberFor=key=>{if(pendingPublicOrder?.key!==key)pendingPublicOrder={key,value:newOrderNumber()};return pendingPublicOrder.value};

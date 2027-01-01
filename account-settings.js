@@ -7,9 +7,10 @@ async function showFailure(id,error){
  const status=error?.context?.status||error?.status;
  let code=error?.code;
  try{if(error?.context?.json)code=(await error.context.json()).error||code}catch{}
- let message=`We could not complete this request. Try again or email ${S.email}.`;
- if(status===409)message='Your account has a report in progress. Email us to resolve it before deletion.';
- else if(status===429||/rate_limit/.test(code))message='Too many requests. Please try again later or contact us for help.';
+ const legalEmail=S.legalEmail||S.email;
+ let message=`We could not complete this request. Try again or email ${legalEmail}.`;
+ if(status===409)message=`Your account has a report in progress. Email ${legalEmail} to resolve it before deletion.`;
+ else if(status===429||/rate_limit/.test(code))message=`Too many requests. Please try again later or contact ${legalEmail} for help.`;
  else if(['invalid_credentials','confirmation_required','current_password_invalid','invalid_password'].includes(code))message='Check your account email and current password and try again.';
  else if(code==='same_password')message='Choose a different password.';
  else if(code==='weak_password')message='Choose a longer, harder-to-guess password.';
@@ -17,8 +18,8 @@ async function showFailure(id,error){
  say(id,message);
 }
 async function load(){
- $('contactEmail').textContent=S.email;$('contactEmail').href=`mailto:${S.email}`;
- $('privacyEmail').href=`mailto:${S.email}?subject=${encodeURIComponent('Privacy request')}&body=${encodeURIComponent('Please help me with a privacy request for my Superintelligent Reports account.\n\nRequest:')}`;
+ $('contactEmail').textContent=S.legalEmail||S.email;$('contactEmail').href=`mailto:${S.legalEmail||S.email}`;
+ $('privacyEmail').href=`mailto:${S.legalEmail||S.email}?subject=${encodeURIComponent('Privacy request')}&body=${encodeURIComponent('Please help me with a privacy request for my Superintelligent Reports account.\n\nRequest:')}`;
  const{data,error}=await sb.auth.getSession();
  if(error)throw error;
  user=data.session?.user||null;$('loading').hidden=true;
@@ -84,6 +85,6 @@ $('deleteForm').onsubmit=async e=>{
  const{data,error}=await sb.functions.invoke('account-settings',{body:{action:'delete',email:$('deleteEmail').value.trim(),password:$('deletePassword').value,confirm:$('deleteWord').value}});
  button.disabled=false;$('deletePassword').value='';
  if(error||!data?.deleted){showFailure('deleteMsg',error||{context:{status:data?.status},code:data?.error});return}
- await sb.auth.signOut({scope:'local'});$('settings').hidden=true;$('signedOut').hidden=false;$('signedOut').innerHTML=`<h2>Your account was deleted</h2><p class="muted">Your account and linked site data have been removed.</p>${data.cleanupComplete===false?`<p class="muted">Some account-linked records or saved presentation files could not be removed automatically. Please email <a href="mailto:${S.email}">${S.email}</a> so we can finish the cleanup.</p>`:''}<p><a href="/">Return to the website</a></p>`;
+ await sb.auth.signOut({scope:'local'});$('settings').hidden=true;$('signedOut').hidden=false;const legalEmail=S.legalEmail||S.email;$('signedOut').innerHTML=`<h2>Your account was deleted</h2><p class="muted">Your account and linked site data have been removed.</p>${data.cleanupComplete===false?`<p class="muted">Some account-linked records or saved presentation files could not be removed automatically. Please email <a href="mailto:${legalEmail}">${legalEmail}</a> so we can finish the cleanup.</p>`:''}<p><a href="/">Return to the website</a></p>`;
 };
 })();
