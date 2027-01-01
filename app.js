@@ -176,7 +176,9 @@ $('stars').innerHTML=[5,4,3,2,1].map(n=>`<input type="radio" name="Rating" id="s
 const both=[S.email,S.emailAlso].filter(Boolean),mail=(s,b)=>`mailto:${both.join(',')}?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b||'')}`;
 document.querySelectorAll('.em').forEach(a=>{a.textContent=S.email;a.href='mailto:'+S.email});document.querySelector('.em2').href=mail('Question about your reports');
 document.querySelectorAll('.emalso').forEach(p=>{p.hidden=!S.emailAlso;const a=p.querySelector('a');a.textContent=S.emailAlso;a.href='mailto:'+S.emailAlso});
-$('sp').textContent=S.specialPrice;
+// Some revisions of index.html do not include the optional special-price element.
+// Keep that optional marketing copy from aborting catalog rendering and Supabase auth setup.
+if($('sp'))$('sp').textContent=S.specialPrice;
 if(S.siteUrl){$('li').hidden=false;$('li').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(S.siteUrl)}
 // ---- requests, orders and feedback: one press sends everything
 const KIND={fRequest:['request','Thank you, we have your request.','Our team will review it and email you if we wish to proceed. No report is generated or payment taken when you submit a request.'],fOrder:['order','Thank you, we have your order.','Our researchers will prepare your report for review before we email you the next step.'],fFeedback:['feedback','Thank you for your feedback.','We read every message.']};
