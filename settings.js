@@ -11,7 +11,7 @@ const SETTINGS = {
   gate: 'open',     // Public catalog and report previews. A free account is required to continue to checkout.
   supabaseUrl: 'https://ggqknxxelbalhhmwsibs.supabase.co', // SuperIntelligence Reports project
   supabaseKey: 'sb_publishable_OSDK7Qumi61xuh4gA6DbIg_E2DTzofV', // public browser key only
-  termsVersion: '2027-01-01', // version recorded when a member accepts the current terms
+  termsVersion: '2027-01-01-r2', // version recorded when a member accepts the current terms
   themes: { innovation: 'Innovation', industrial: 'Industrial', medical: 'Medical', energy: 'Energy', patents: 'Patents', datacenter: 'Data center' },
   reports: [
     { id: 'fiber-2026',              // also the folder of its free pages: img/fiber-2026/1.webp to 4.webp
