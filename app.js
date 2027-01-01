@@ -11,7 +11,7 @@ const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 const count=(text,w)=>{const t=' '+norm(text);return w.filter(x=>t.includes(' '+x)).length};
 const hay=new Map(ALL.map(r=>[r,[r.title,r.about,names(r),...r.topics.map(t=>t[0]),...r.includes,...r.chapters.map(c=>c[0])].join(' ')]));
 const card=(r,w)=>{const pages=w.length?r.topics.map(t=>[...t,count(t[0],w)]).filter(t=>t[2]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).slice(0,3):[];
- return `<a class="card" href="#report-${esc(r.id)}"><img src="img/${esc(r.id)}/1.webp" width="1280" height="720" alt=""><div><h3>${esc(r.title)}</h3><p>${esc(r.about)}</p>${pages.length?`<ul>${pages.map(p=>`<li>${esc(p[0])}, <b>page ${+p[1]}</b></li>`).join('')}</ul>`:''}<p class="meta">${esc(names(r))}</p><p class="meta"><b>${esc(r.price)}</b>, ${+r.pages} pages, ${when(r)}</p></div></a>`};
+ return `<a class="card" href="#report-${esc(r.id)}"><img src="img/${esc(r.id)}/1.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""><div><h3>${esc(r.title)}</h3><p>${esc(r.about)}</p>${pages.length?`<ul>${pages.map(p=>`<li>${esc(p[0])}, <b>page ${+p[1]}</b></li>`).join('')}</ul>`:''}<p class="meta">${esc(names(r))}</p><p class="meta"><b>${esc(r.price)}</b>, ${+r.pages} pages, ${when(r)}</p></div></a>`};
 function list(){
  const q=$('q').value.trim(),w=norm(q).split(' ').filter(Boolean),byQ=ALL.filter(r=>count(hay.get(r),w)===w.length),R=byQ.filter(r=>!theme||r.themes.includes(theme));
  $('tabs').innerHTML=[['','All'],...Object.entries(S.themes)].map(([k,v])=>`<button type="button" data-t="${esc(k)}" aria-pressed="${k===theme}">${esc(v)}<span>${byQ.filter(r=>!k||r.themes.includes(k)).length}</span></button>`).join('');
@@ -30,7 +30,7 @@ $('try').insertAdjacentHTML('beforeend',['Hollow-core fiber','Patents','Data cen
 $('try').onclick=e=>{if(e.target.tagName==='BUTTON'){$('q').value=e.target.textContent;theme='';shown=0;list();toList()}};
 const H=ALL.filter(r=>age(r)<=S.hotDays&&age(r)>=0).slice(0,5);
 $('hotp').textContent=H.length?`Added in the last ${S.hotDays} days`:`No new report in the last ${S.hotDays} days.`;
-$('hot').innerHTML=H.map(r=>`<a href="#report-${esc(r.id)}"><img src="img/${esc(r.id)}/1.webp" width="1280" height="720" alt=""><h3>${esc(r.title)}</h3><p>${age(r)?age(r)+' day'+(age(r)>1?'s':'')+' ago':'Today'}, ${esc(names(r))}</p></a>`).join('');
+ $('hot').innerHTML=H.map(r=>`<a href="#report-${esc(r.id)}"><img src="img/${esc(r.id)}/1.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""><h3>${esc(r.title)}</h3><p>${age(r)?age(r)+' day'+(age(r)>1?'s':'')+' ago':'Today'}, ${esc(names(r))}</p></a>`).join('');
 
 // ---- basic visit and report events; this app sets no tracking cookie
 const seen=new Set();
